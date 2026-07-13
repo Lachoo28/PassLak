@@ -1058,6 +1058,9 @@ export default function Home() {
           ) : null}
         </AnimatePresence>
       </div>
+      <footer className="mt-10 border-t border-white/10 pt-6 text-center text-sm text-slate-500">
+        © 93. All rights reserved.
+      </footer>
       <Confetti fire={fireConfetti} />
       <Toasts toasts={toasts} />
     </main>
