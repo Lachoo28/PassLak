@@ -1,3 +1,4 @@
+
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
@@ -239,14 +240,43 @@ export default function Home() {
   }, []);
 
   useEffect(() => {
-    if (user) {
-      const storedVaults = readVaults();
-      setVaults(storedVaults);
-      setActiveView("dashboard");
-    } else {
-      setActiveView("auth");
-    }
-    setLoading(false);
+    const syncVaults = async () => {
+      if (user) {
+        try {
+          // Try to fetch vaults from Supabase first (syncs across devices)
+          if (supabase) {
+            const result = await invokeEdgeFunction("list-vaults", {});
+            const supabaseVaults = result.vaults as Vault[] | undefined;
+            if (supabaseVaults && Array.isArray(supabaseVaults)) {
+              // Merge with local vaults (prefer Supabase versions for synced ones)
+              const localVaults = readVaults();
+              const merged = supabaseVaults.map(sv => ({
+                ...sv,
+                // Use local pattern data if available (not stored in DB)
+                pattern: localVaults.find(lv => lv.id === sv.id)?.pattern || [],
+              }));
+              setVaults(merged);
+              writeVaults(merged);
+              setActiveView("dashboard");
+              setLoading(false);
+              return;
+            }
+          }
+        } catch {
+          // Supabase sync failed, fall back to local storage
+        }
+
+        // Fall back to local vaults
+        const storedVaults = readVaults();
+        setVaults(storedVaults);
+        setActiveView("dashboard");
+      } else {
+        setActiveView("auth");
+      }
+      setLoading(false);
+    };
+
+    void syncVaults();
   }, [user]);
 
   useEffect(() => {
