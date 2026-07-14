@@ -512,8 +512,21 @@ export default function Home() {
     setActiveView("unlock");
   };
 
-  const deleteVault = (vaultId: string) => {
+  const deleteVault = async (vaultId: string) => {
     const nextVaults = vaults.filter((vault) => vault.id !== vaultId);
+    const vaultToDelete = vaults.find((vault) => vault.id === vaultId);
+
+    // Delete from Supabase if it has an externalId
+    if (vaultToDelete?.externalId && user && supabase) {
+      try {
+        await invokeEdgeFunction("delete-vault", {
+          vaultId: vaultToDelete.externalId,
+        });
+      } catch {
+        // Continue with local deletion even if Supabase sync fails
+      }
+    }
+
     setVaults(nextVaults);
     writeVaults(nextVaults);
     if (selectedVaultId === vaultId) {
@@ -944,7 +957,7 @@ export default function Home() {
               exit={{ opacity: 0, y: -12 }}
               className="flex-1 rounded-3xl border border-white/10 bg-slate-950/70 p-6 shadow-2xl"
             >
-              <div className="mb-6 flex items-center justify-between">
+              <div className="mb-6 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
                 <div>
                   <p className="text-sm uppercase tracking-[0.3em] text-cyan-300">Unlocking</p>
                   <h2 className="text-3xl font-semibold">{selectedVault.vaultName}</h2>
@@ -952,7 +965,7 @@ export default function Home() {
                 <button
                   type="button"
                   onClick={() => setActiveView("dashboard")}
-                  className="rounded-full border border-white/10 px-4 py-2 text-sm text-slate-200"
+                  className="rounded-full border border-white/10 px-4 py-2 text-sm text-slate-200 transition hover:bg-white/10 whitespace-nowrap"
                 >
                   Back to dashboard
                 </button>
